@@ -1,0 +1,12 @@
+# n8n local data (contains encrypted credentials and the encryption key)
+.n8n/
+
+# secrets and local config
+.env
+*.env
+
+# misc
+node_modules/
+*.log
+.DS_Store
+Thumbs.db

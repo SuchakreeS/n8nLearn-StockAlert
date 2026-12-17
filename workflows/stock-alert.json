@@ -1,0 +1,220 @@
+{
+  "name": "stockAlert",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "1bc259f2-f4b2-44a5-a286-a09bc6320b14",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "url": "https://dummyjson.com/products?limit=30&select=title,stock,price,sku",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "913c324e-db6b-4d5d-8f94-061d423acdc3",
+      "name": "HTTP Request",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "products",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        0
+      ],
+      "id": "102b5afe-f31b-4fbe-80d6-4f6db7dfc9fb",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "6bc80732-57e9-4d0f-88d3-8f8104990b01",
+              "leftValue": "={{ $json.stock }}",
+              "rightValue": 10,
+              "operator": {
+                "type": "number",
+                "operation": "lte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        672,
+        0
+      ],
+      "id": "71a67137-a4b3-4b55-9782-720ceb1ab644",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "jsCode": "const products = $input.all().map(item => item.json)\n\nconst lines = products.sort((a, b) => a.stock - b.stock).map(p => `- ${p.title} (${p.sku}): ${p.stock} left`);\n\nreturn[\n  {json: \n    {\n      count: lines.length,\n      message:\n        `Low stock alert: ${lines.length} products at or below 10 units\\n` +\n        lines.join('\\n'),\n    },\n  }\n]"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        0
+      ],
+      "id": "f8b89e3b-e4d3-458f-8a41-573270bc4264",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "content": "={{ $json.message }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        0
+      ],
+      "id": "027da7cf-0014-4c79-a7a9-5d9ae750c097",
+      "name": "Discord",
+      "webhookId": "cc4ced92-6e99-45aa-8cd5-dc4a7f654fdd",
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "glDLpxaig0BpZeWt",
+          "name": "Discord Webhook account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -16,
+        256
+      ],
+      "id": "b412ab0e-49d3-4332-b774-68d2ac90870b",
+      "name": "Schedule Trigger"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "Asia/Bangkok",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false,
+    "errorWorkflow": "flkZJKbXeSY3jCEP"
+  },
+  "versionId": "40f8fc6d-5185-4c1d-9d5f-dd9decebe318",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "5688c6eceeecf5a44f7015568be64a82a9f648f61a983d6716fb4d49b90cc0fb"
+  },
+  "nodeGroups": [],
+  "id": "vvC7yXdhn1NjrE7m",
+  "tags": []
+}
